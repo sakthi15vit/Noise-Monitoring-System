@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Noise Level Monitor | Acoustic Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --safe-color: #4CAF50;
+            --moderate-color: #FFC107;
+            --danger-color: #F44336;
+            --dark-bg: #2C3E50;
+            --light-bg: #ECF0F1;
+            --text-dark: #333;
+            --text-light: #FFF;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light-bg);
+            color: var(--text-dark);
+        }
+        
+        header {
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            padding: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo i {
+            font-size: 28px;
+        }
+        
+        .logo h1 {
+            margin: 0;
+            font-weight: 500;
+        }
+        
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            margin-left: 20px;
+            font-weight: 300;
+            transition: all 0.3s;
+        }
+        
+        .nav-links a:hover {
+            color: #3498DB;
+        }
+        
+        .main-container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .gauge-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card-title {
+            margin-top: 0;
+            color: var(--dark-bg);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .gauge-container {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            margin: 20px 0;
+        }
+        
+        .gauge {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #f8f8f8 0%, #e0e0e0 100%);
+            border-radius: 0 0 180px 180px;
+            position: relative;
+            overflow: hidden;
+            border: 8px solid #e0e0e0;
+            border-top: none;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .gauge-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0;
+            transition: height 0.5s, background-color 0.5s;
+            border-radius: 0 0 180px 180px;
+        }
+        
+        .gauge-mask {
+            position: absolute;
+            width: calc(100% - 30px);
+            height: calc(100% - 30px);
+            background: white;
+            border-radius: 0 0 160px 160px;
+            bottom: 0;
+            left: 15px;
+            z-index: 1;
+        }
+        
+        .needle {
+            position: absolute;
+            width: 4px;
+            height: 100px;
+            background: var(--dark-bg);
+            bottom: 0;
+            left: 50%;
+            transform-origin: bottom;
+            transform: translateX(-50%) rotate(-90deg);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 2;
+            border-radius: 4px;
+        }
+        
+        .needle::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--dark-bg);
+            border-radius: 50%;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .scale {
+            position: absolute;
+            width: calc(100% - 60px);
+            bottom: 30px;
+            left: 30px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 3;
+        }
+        
+        .scale-mark {
+            position: relative;
+            width: 1px;
+            height: 10px;
+            background: #999;
+        }
+        
+        .scale-mark::before {
+            content: attr(data-value);
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .reading {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .value {
+            font-size: 48px;
+            font-weight: 700;
+            margin: 0;
+            color: var(--dark-bg);
+        }
+        
+        .unit {
+            font-size: 18px;
+            color: #666;
+            margin-left: 5px;
+        }
+        
+        .status {
+            font-size: 20px;
+            margin: 10px 0;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        
+        .safe {
+            background-color: rgba(76, 175, 80, 0.2);
+            color: var(--safe-color);
+        }
+        
+        .moderate {
+            background-color: rgba(255, 193, 7, 0.2);
+            color: var(--moderate-color);
+        }
+        
+        .danger {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: var(--danger-color);
+        }
+        
+        .info-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 30px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .info-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .safe-icon {
+            background-color: rgba(76, 175, 80, 0.1);
+            color: var(--safe-color);
+        }
+        
+        .moderate-icon {
+            background-color: rgba(255, 193, 7, 0.1);
+            color: var(--moderate-color);
+        }
+        
+        .danger-icon {
+            background-color: rgba(244, 67, 54, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .info-text h3 {
+            margin: 0 0 5px 0;
+            font-weight: 500;
+        }
+        
+        .info-text p {
+            margin: 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .history-card {
+            grid-column: span 2;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 30px;
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+            position: relative;
+        }
+        
+        footer {
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 50px;
+        }
+        
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .history-card {
+                grid-column: span 1;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-volume-up"></i>
+                <h1>Acoustic Analytics</h1>
+            </div>
+            <nav class="nav-links">
+                <a href="#"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#"><i class="fas fa-chart-line"></i> Analytics</a>
+                <a href="#"><i class="fas fa-bell"></i> Alerts</a>
+                <a href="#"><i class="fas fa-cog"></i> Settings</a>
+            </nav>
+        </div>
+    </header>
+    
+    <div class="main-container">
+        <div class="dashboard">
+            <div class="gauge-card">
+                <h2 class="card-title"><i class="fas fa-headphones"></i> Live Noise Level</h2>
+                <div class="gauge-container">
+                    <div class="gauge">
+                        <div class="gauge-fill" id="gaugeFill"></div>
+                        <div class="gauge-mask"></div>
+                        <div class="needle" id="needle"></div>
+                        <div class="scale">
+                            <div class="scale-mark" style="left: 0%;" data-value="0"></div>
+                            <div class="scale-mark" style="left: 20%;" data-value="20"></div>
+                            <div class="scale-mark" style="left: 40%;" data-value="40"></div>
+                            <div class="scale-mark" style="left: 60%;" data-value="60"></div>
+                            <div class="scale-mark" style="left: 80%;" data-value="80"></div>
+                            <div class="scale-mark" style="left: 100%;" data-value="100"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reading">
+                    <p class="value" id="noiseLevel">--<span class="unit">dB</span></p>
+                    <div class="status" id="alertMessage">Connecting...</div>
+                    <p id="lastUpdated">Last updated: --</p>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <h2 class="card-title"><i class="fas fa-info-circle"></i> Noise Level Guide</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-icon safe-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="info-text">
+                            <h3>Safe (0-50 dB)</h3>
+                            <p>Library, Quiet office, Light rain</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon moderate-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="info-text">
+                            <h3>Moderate (50-80 dB)</h3>
+                            <p>Normal conversation, Traffic, Vacuum cleaner</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon danger-icon">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="info-text">
+                            <h3>Danger (80+ dB)</h3>
+                            <p>Motorcycle, Construction, Loud music</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="info-text">
+                            <h3>Exposure Limits</h3>
+                            <p>85 dB: 8 hours max, 100 dB: 15 min max</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="history-card">
+                <h2 class="card-title"><i class="fas fa-history"></i> Noise Level History</h2>
+                <div class="chart-container" id="chartContainer">
+                    <canvas id="noiseChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2023 Acoustic Analytics | Real-time Noise Monitoring System</p>
+            <p>Data updates every 2 seconds | System status: <span id="systemStatus">Operational</span></p>
+        </div>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Initialize Firebase
+            const firebaseConfig = {
+                apiKey: "AIzaSyDFBgc72cbgx9h8ShGT3Io6u9nZRgFjqe0",
+                authDomain: "noisemonitor-c886c.firebaseapp.com",
+                databaseURL: "https://noisemonitor-c886c-default-rtdb.firebaseio.com",
+                projectId: "noisemonitor-c886c",
+                storageBucket: "noisemonitor-c886c.appspot.com",
+                messagingSenderId: "324453456511",
+                appId: "1:324453456511:web:21145babc07da981813d4a",
+                measurementId: "G-XH248W1H85"
+            };
+
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.database();
+            
+            // Initialize chart
+            const ctx = document.getElementById('noiseChart').getContext('2d');
+            const noiseChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Noise Level (dB)',
+                        data: [],
+                        borderColor: '#3498DB',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 120,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    }
+                }
+            });
+            
+            // Store last 20 readings for the chart
+            const maxDataPoints = 20;
+            let noiseHistory = [];
+            let timeHistory = [];
+            
+            // Listen for noise level updates
+            db.ref("/noise_data/last_noise_level").on("value", function(snapshot) {
+                if (snapshot.exists()) {
+                    const noiseLevel = Math.round(snapshot.val());
+                    const now = new Date();
+                    const timeString = now.toLocaleTimeString();
+                    
+                    // Update gauge
+                    document.getElementById("noiseLevel").innerHTML = `${noiseLevel}<span class="unit">dB</span>`;
+                    
+                    // Calculate needle position (0-100% = -90deg to +90deg)
+                    const rotation = -90 + (Math.min(noiseLevel, 100) / 100) * 180;
+                    document.getElementById("needle").style.transform = `translateX(-50%) rotate(${rotation}deg)`;
+                    
+                    // Update gauge fill color and height
+                    const gaugeFill = document.getElementById("gaugeFill");
+                    const fillHeight = (Math.min(noiseLevel, 100) / 100) * 100;
+                    gaugeFill.style.height = `${fillHeight}%`;
+                    
+                    // Set color based on noise level
+                    let statusClass, statusText;
+                    if (noiseLevel < 50) {
+                        statusClass = "safe";
+                        statusText = "Safe Zone";
+                        gaugeFill.style.backgroundColor = "var(--safe-color)";
+                    } else if (noiseLevel < 80) {
+                        statusClass = "moderate";
+                        statusText = "Moderate Noise";
+                        gaugeFill.style.backgroundColor = "var(--moderate-color)";
+                    } else {
+                        statusClass = "danger";
+                        statusText = "High Noise Alert!";
+                        gaugeFill.style.backgroundColor = "var(--danger-color)";
+                    }
+                    
+                    // Update status
+                    const alertMsg = document.getElementById("alertMessage");
+                    alertMsg.className = `status ${statusClass}`;
+                    alertMsg.innerHTML = `<i class="fas fa-${statusClass === 'safe' ? 'check-circle' : 
+                                        statusClass === 'moderate' ? 'exclamation-triangle' : 'exclamation-circle'}"></i> ${statusText}`;
+                    
+                    // Update timestamp
+                    document.getElementById("lastUpdated").textContent = `Last updated: ${timeString}`;
+                    
+                    // Update chart data
+                    noiseHistory.push(noiseLevel);
+                    timeHistory.push(timeString);
+                    
+                    if (noiseHistory.length > maxDataPoints) {
+                        noiseHistory.shift();
+                        timeHistory.shift();
+                    }
+                    
+                    noiseChart.data.labels = timeHistory;
+                    noiseChart.data.datasets[0].data = noiseHistory;
+                    noiseChart.update();
+                }
+            });
+            
+            // Simulate system status changes (in a real app, this would come from your backend)
+            setInterval(() => {
+                const statuses = ["Operational", "Connected", "Monitoring"];
+                const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                document.getElementById("systemStatus").textContent = randomStatus;
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
